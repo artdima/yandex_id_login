@@ -1,15 +1,9 @@
 # yandex_id_login
 
-A new Flutter plugin project.
+Yandex ID sign-in for Flutter on iOS and Android. Opens the Yandex app when it
+is installed, falls back to the browser, and cancels cleanly if the user
+returns without confirming.
 
-## Getting Started
+> Work in progress. The package is not published yet and the API is not final.
 
-This project is a starting point for a Flutter
-[plug-in package](https://flutter.dev/to/develop-plugins),
-a specialized package that includes platform-specific implementation code for
-Android and/or iOS.
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-
+This is an unofficial package and is not affiliated with Yandex.
