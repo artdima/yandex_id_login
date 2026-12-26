@@ -78,5 +78,5 @@ dependencies {
     implementation("com.yandex.android:authsdk:3.3.0")
 
     testImplementation("org.jetbrains.kotlin:kotlin-test")
-    testImplementation("org.mockito:mockito-core:5.0.0")
+    testImplementation("org.mockito:mockito-core:5.14.2")
 }
