@@ -13,7 +13,7 @@ class YandexIdLoginPlugin :
     private var channel: MethodChannel? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        channel = MethodChannel(binding.binaryMessenger, CHANNEL_NAME).also {
+        channel = MethodChannel(binding.binaryMessenger, Wire.CHANNEL).also {
             it.setMethodCallHandler(this)
         }
     }
@@ -28,9 +28,5 @@ class YandexIdLoginPlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel?.setMethodCallHandler(null)
         channel = null
-    }
-
-    private companion object {
-        const val CHANNEL_NAME = "yandex_id_login"
     }
 }
