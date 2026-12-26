@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Local quality gate for yandex_id_login.
 #
-# Usage: tool/check.sh [dart|android|ios|integration|publish|all]
+# Usage: tool/check.sh [dart|android|ios|integration|publish|pana|all]
 #
 #   dart     format, analyze, unit tests with coverage threshold, example tests
 #            (if .dev_runner/apply_format exists, formatting is applied first)
@@ -11,6 +11,9 @@
 #   integration  example integration_test on an iPhone simulator: proves the
 #            native plugin is registered and answers on the channel
 #   publish  flutter pub publish --dry-run
+#            (if .dev_runner/run_pana exists, "pana" runs too)
+#   pana     scores the package the way pub.dev does; fails when more than
+#            PANA_MAX_MISSING points (default 10) of the maximum are lost
 #   all      dart + android + ios
 #
 # Exit code is 0 only when every requested section passed.
@@ -19,6 +22,7 @@ cd "$(dirname "$0")/.."
 
 SCOPE="${1:-all}"
 COVERAGE_MIN="${COVERAGE_MIN:-90}"
+PANA_MAX_MISSING="${PANA_MAX_MISSING:-10}"
 
 step() {
   echo
@@ -117,8 +121,19 @@ check_ios() {
   fi
 }
 
+check_pana() {
+  step flutter pub global activate pana || return 1
+  step flutter pub global run pana --no-warning \
+    --exit-code-threshold "$PANA_MAX_MISSING" . || return 1
+}
+
 check_publish() {
   step flutter pub publish --dry-run || return 1
+  if [ -f .dev_runner/run_pana ]; then
+    # One-shot request to score the package as well.
+    rm -f .dev_runner/run_pana
+    check_pana || return 1
+  fi
 }
 
 case "$SCOPE" in
@@ -127,10 +142,11 @@ case "$SCOPE" in
   ios) SECTIONS="ios" ;;
   integration) SECTIONS="integration" ;;
   publish) SECTIONS="publish" ;;
+  pana) SECTIONS="pana" ;;
   all) SECTIONS="dart android ios" ;;
   *)
     echo "Unknown scope: $SCOPE"
-    echo "Usage: tool/check.sh [dart|android|ios|integration|publish|all]"
+    echo "Usage: tool/check.sh [dart|android|ios|integration|publish|pana|all]"
     exit 64
     ;;
 esac

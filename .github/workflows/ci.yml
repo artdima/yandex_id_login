@@ -30,6 +30,19 @@ jobs:
       - name: Validate packaging
         run: tool/check.sh publish
 
+  pana:
+    name: pub.dev score (pana)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_MIN }}
+          cache: true
+      - name: Score the package the way pub.dev does
+        run: tool/check.sh pana
+
   dart-latest:
     name: Dart on the latest stable Flutter
     runs-on: ubuntu-latest
