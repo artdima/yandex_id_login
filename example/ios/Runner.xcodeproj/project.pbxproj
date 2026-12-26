@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
+		F1F469FBBE0DB818FA48DF1E /* YandexLoginSDKClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD26474AF1F469FBBE0DB818 /* YandexLoginSDKClientTests.swift */; };
 		BFD8DD2EB980AA3951C788F4 /* ErrorMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F187CE7BFD8DD2EB980AA39 /* ErrorMappingTests.swift */; };
 		D36E38D2A785FF465966EFCC /* ClientIDProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC96355FD36E38D2A785FF46 /* ClientIDProviderTests.swift */; };
 		2ECF47C1032E7AD0966ADA0E /* WireResultTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A648CB482ECF47C1032E7AD0 /* WireResultTests.swift */; };
@@ -48,6 +49,7 @@
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
+		DD26474AF1F469FBBE0DB818 /* YandexLoginSDKClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YandexLoginSDKClientTests.swift; sourceTree = "<group>"; };
 		5F187CE7BFD8DD2EB980AA39 /* ErrorMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorMappingTests.swift; sourceTree = "<group>"; };
 		AC96355FD36E38D2A785FF46 /* ClientIDProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClientIDProviderTests.swift; sourceTree = "<group>"; };
 		A648CB482ECF47C1032E7AD0 /* WireResultTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireResultTests.swift; sourceTree = "<group>"; };
@@ -85,6 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				DD26474AF1F469FBBE0DB818 /* YandexLoginSDKClientTests.swift */,
 				5F187CE7BFD8DD2EB980AA39 /* ErrorMappingTests.swift */,
 				AC96355FD36E38D2A785FF46 /* ClientIDProviderTests.swift */,
 				A648CB482ECF47C1032E7AD0 /* WireResultTests.swift */,
@@ -287,6 +290,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				F1F469FBBE0DB818FA48DF1E /* YandexLoginSDKClientTests.swift in Sources */,
 				BFD8DD2EB980AA3951C788F4 /* ErrorMappingTests.swift in Sources */,
 				D36E38D2A785FF465966EFCC /* ClientIDProviderTests.swift in Sources */,
 				2ECF47C1032E7AD0966ADA0E /* WireResultTests.swift in Sources */,
