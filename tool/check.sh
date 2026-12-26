@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Local quality gate for yandex_id_login.
 #
-# Usage: tool/check.sh [dart|android|ios|publish|all]
+# Usage: tool/check.sh [dart|android|ios|integration|publish|all]
 #
 #   dart     format, analyze, unit tests with coverage threshold, example tests
 #            (if .dev_runner/apply_format exists, formatting is applied first)
 #   android  example debug APK + plugin JVM unit tests
 #   ios      example device build (no codesign) + plugin XCTest on a simulator
+#            (if .dev_runner/run_integration exists, "integration" runs too)
+#   integration  example integration_test on an iPhone simulator: proves the
+#            native plugin is registered and answers on the channel
 #   publish  flutter pub publish --dry-run
 #   all      dart + android + ios
 #
@@ -72,13 +75,30 @@ check_android() {
   (cd example/android && step ./gradlew :yandex_id_login:testDebugUnitTest) || return 1
 }
 
+first_iphone_simulator() {
+  xcrun simctl list devices available |
+    grep -E '^ +iPhone' |
+    grep -Eo '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' |
+    head -n 1
+}
+
+check_integration() {
+  local device
+  device="$(first_iphone_simulator)"
+  if [ -z "$device" ]; then
+    echo "No available iPhone simulator found"
+    return 1
+  fi
+  echo "Simulator: $device"
+  # Booting an already booted simulator fails; that is fine.
+  xcrun simctl boot "$device" 2>/dev/null || true
+  (cd example && step flutter test integration_test -d "$device") || return 1
+}
+
 check_ios() {
   (cd example && step flutter build ios --debug --no-codesign) || return 1
   local device
-  device="$(xcrun simctl list devices available |
-    grep -E '^ +iPhone' |
-    grep -Eo '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' |
-    head -n 1)"
+  device="$(first_iphone_simulator)"
   if [ -z "$device" ]; then
     echo "No available iPhone simulator found"
     return 1
@@ -90,6 +110,11 @@ check_ios() {
     -destination "platform=iOS Simulator,id=$device" \
     -parallel-testing-enabled NO \
     -only-testing:RunnerTests) || return 1
+  if [ -f .dev_runner/run_integration ]; then
+    # One-shot request to run the integration smoke test as well.
+    rm -f .dev_runner/run_integration
+    check_integration || return 1
+  fi
 }
 
 check_publish() {
@@ -100,11 +125,12 @@ case "$SCOPE" in
   dart) SECTIONS="dart" ;;
   android) SECTIONS="android" ;;
   ios) SECTIONS="ios" ;;
+  integration) SECTIONS="integration" ;;
   publish) SECTIONS="publish" ;;
   all) SECTIONS="dart android ios" ;;
   *)
     echo "Unknown scope: $SCOPE"
-    echo "Usage: tool/check.sh [dart|android|ios|publish|all]"
+    echo "Usage: tool/check.sh [dart|android|ios|integration|publish|all]"
     exit 64
     ;;
 esac
