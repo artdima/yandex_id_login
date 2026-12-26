@@ -66,5 +66,20 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>YandexLoginSDK</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>yx$(YANDEX_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
+	<key>YAClientId</key>
+	<string>$(YANDEX_CLIENT_ID)</string>
 </dict>
 </plist>

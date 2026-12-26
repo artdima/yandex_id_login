@@ -1,1 +1,6 @@
 #include "Generated.xcconfig"
+
+// Client ID of the Yandex OAuth application. The placeholder lets the example
+// build; put the real value into YandexConfig.xcconfig (not checked in).
+YANDEX_CLIENT_ID = example_client_id
+#include? "YandexConfig.xcconfig"

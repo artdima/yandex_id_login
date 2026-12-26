@@ -1,0 +1,4 @@
+// Copy this file to YandexConfig.xcconfig and set the Client ID of your
+// Yandex OAuth application (https://oauth.yandex.ru). The iOS App ID of the
+// example (team prefix + bundle identifier) must be registered there.
+YANDEX_CLIENT_ID = 0123456789abcdef0123456789abcdef

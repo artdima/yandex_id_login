@@ -3,18 +3,85 @@ import UIKit
 import YandexLoginSDK
 
 /// Flutter plugin entry point for Yandex ID sign-in on iOS.
-public class YandexIdLoginPlugin: NSObject, FlutterPlugin {
+public class YandexIdLoginPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   /// Version of the bundled YandexLoginSDK, for diagnostics and tests.
   static var nativeSDKVersion: String { YandexLoginSDK.version }
+
+  private let coordinator: SignInCoordinator
+
+  init(coordinator: SignInCoordinator) {
+    self.coordinator = coordinator
+    super.init()
+  }
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: WireResult.channelName, binaryMessenger: registrar.messenger())
-    let instance = YandexIdLoginPlugin()
+    let clientIDProvider = ClientIDProvider()
+    let instance = YandexIdLoginPlugin(
+      coordinator: SignInCoordinator(
+        sdk: YandexLoginSDKClient(),
+        clientID: clientIDProvider.clientID,
+        viewController: TopViewController.find))
     registrar.addMethodCallDelegate(instance, channel: channel)
+    // The Yandex app and the browser return to this app with a URL. Both
+    // lifecycles are covered: UIScene-based apps and classic app delegates.
+    registrar.addApplicationDelegate(instance)
+    registrar.addSceneDelegate(instance)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    result(FlutterMethodNotImplemented)
+    switch call.method {
+    case "signIn":
+      let strategy = (call.arguments as? [String: Any])?["strategy"] as? String
+      coordinator.signIn(webOnly: strategy == "webOnly") { reply in result(reply) }
+    case "cancel":
+      coordinator.cancel()
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  // MARK: Application delegate callbacks
+
+  public func application(
+    _ application: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    coordinator.handleOpenURL(url)
+  }
+
+  public func application(
+    _ application: UIApplication,
+    continue userActivity: NSUserActivity,
+    restorationHandler: @escaping ([Any]) -> Void
+  ) -> Bool {
+    coordinator.handleUserActivity(userActivity)
+  }
+
+  // MARK: Scene delegate callbacks
+
+  public func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) -> Bool {
+    contexts.contains { coordinator.handleOpenURL($0.url) }
+  }
+
+  public func scene(_ scene: UIScene, continue userActivity: NSUserActivity) -> Bool {
+    coordinator.handleUserActivity(userActivity)
+  }
+}
+
+/// Finds the view controller the sign-in UI is presented from.
+enum TopViewController {
+  static func find() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+    let window = scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
   }
 }
