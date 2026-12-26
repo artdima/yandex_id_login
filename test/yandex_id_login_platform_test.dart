@@ -3,7 +3,14 @@ import 'package:yandex_id_login/yandex_id_login.dart';
 
 class _FakePlatform extends YandexIdLoginPlatform {}
 
-class _ImplementsPlatform implements YandexIdLoginPlatform {}
+class _ImplementsPlatform implements YandexIdLoginPlatform {
+  @override
+  Future<void> cancel() async {}
+
+  @override
+  Future<YandexIdResult> signIn(YandexIdStrategy strategy) async =>
+      const YandexIdCancelled(YandexIdCancelReason.user);
+}
 
 void main() {
   final initial = YandexIdLoginPlatform.instance;
@@ -27,5 +34,15 @@ void main() {
       () => YandexIdLoginPlatform.instance = _ImplementsPlatform(),
       throwsAssertionError,
     );
+  });
+
+  test('methods are unimplemented until a platform overrides them', () {
+    final platform = _FakePlatform();
+
+    expect(
+      () => platform.signIn(YandexIdStrategy.appFirst),
+      throwsUnimplementedError,
+    );
+    expect(platform.cancel, throwsUnimplementedError);
   });
 }

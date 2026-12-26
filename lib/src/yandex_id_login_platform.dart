@@ -1,6 +1,8 @@
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'method_channel_yandex_id_login.dart';
+import 'yandex_id_result.dart';
+import 'yandex_id_strategy.dart';
 
 /// The interface that platform implementations of `yandex_id_login` extend.
 ///
@@ -20,5 +22,15 @@ abstract class YandexIdLoginPlatform extends PlatformInterface {
   static set instance(YandexIdLoginPlatform instance) {
     PlatformInterface.verifyToken(instance, _token);
     _instance = instance;
+  }
+
+  /// Starts a sign-in with the given [strategy] and completes with its outcome.
+  Future<YandexIdResult> signIn(YandexIdStrategy strategy) {
+    throw UnimplementedError('signIn() has not been implemented.');
+  }
+
+  /// Cancels the sign-in in progress, if there is one.
+  Future<void> cancel() {
+    throw UnimplementedError('cancel() has not been implemented.');
   }
 }
