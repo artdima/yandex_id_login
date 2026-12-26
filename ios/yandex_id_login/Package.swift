@@ -12,13 +12,20 @@ let package = Package(
         .library(name: "yandex-id-login", targets: ["yandex_id_login"])
     ],
     dependencies: [
-        .package(name: "FlutterFramework", path: "../FlutterFramework")
+        .package(name: "FlutterFramework", path: "../FlutterFramework"),
+        // Pinned to one minor line on purpose: the plugin relies on the 3.3+
+        // authorization API and on the wording of two SDK error messages.
+        .package(
+            url: "https://github.com/yandexmobile/yandex-login-sdk-ios.git",
+            .upToNextMinor(from: "3.4.0")
+        ),
     ],
     targets: [
         .target(
             name: "yandex_id_login",
             dependencies: [
-                .product(name: "FlutterFramework", package: "FlutterFramework")
+                .product(name: "FlutterFramework", package: "FlutterFramework"),
+                .product(name: "YandexLoginSDK", package: "yandex-login-sdk-ios"),
             ],
             resources: [
                 // If your plugin requires a privacy manifest, for example if it uses any required

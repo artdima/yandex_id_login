@@ -6,6 +6,14 @@ import XCTest
 
 class RunnerTests: XCTestCase {
 
+  /// The plugin is written against the 3.4 line of YandexLoginSDK. When this
+  /// fails after a dependency bump, re-check the error classification rules.
+  func testLinksPinnedYandexLoginSDK() {
+    XCTAssertTrue(
+      YandexIdLoginPlugin.nativeSDKVersion.hasPrefix("3.4."),
+      "unexpected YandexLoginSDK version \(YandexIdLoginPlugin.nativeSDKVersion)")
+  }
+
   func testUnknownMethodIsNotImplemented() {
     let plugin = YandexIdLoginPlugin()
     let call = FlutterMethodCall(methodName: "unknown", arguments: nil)

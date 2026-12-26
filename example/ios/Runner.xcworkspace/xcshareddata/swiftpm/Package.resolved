@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "yandex-login-sdk-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/yandexmobile/yandex-login-sdk-ios.git",
+      "state" : {
+        "revision" : "a904135e78af2360b6184215d53135cf401b2814",
+        "version" : "3.4.0"
+      }
+    }
+  ],
+  "version" : 2
+}

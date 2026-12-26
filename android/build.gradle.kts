@@ -46,6 +46,9 @@ android {
 
     defaultConfig {
         minSdk = 24
+        // The authsdk manifest needs a client ID. This value only serves the
+        // manifest merge of this module's own unit tests; apps set their own.
+        manifestPlaceholders["YANDEX_CLIENT_ID"] = "unit_test_client_id"
     }
 
     testOptions {
@@ -72,6 +75,8 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.yandex.android:authsdk:3.3.0")
+
     testImplementation("org.jetbrains.kotlin:kotlin-test")
     testImplementation("org.mockito:mockito-core:5.0.0")
 }

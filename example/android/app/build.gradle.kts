@@ -27,6 +27,10 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Client ID of the Yandex OAuth application. The placeholder value lets
+        // the example build; pass a real one with -PyandexClientId=<id>.
+        manifestPlaceholders["YANDEX_CLIENT_ID"] =
+            (project.findProperty("yandexClientId") as String?) ?: "example_client_id"
     }
 
     buildTypes {
