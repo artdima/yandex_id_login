@@ -1,17 +1,15 @@
-# yandex_id_login_example
+# yandex_id_login example
 
-Demonstrates how to use the yandex_id_login plugin.
+A small app with two sign-in buttons, a Cancel button and the outcome of the
+last attempt.
 
-## Getting Started
+It builds and runs with a placeholder Client ID, which is enough to see the
+sign-in screens open and the cancellation paths work. For a real sign-in,
+register the example in your Yandex OAuth application (iOS App ID, Android
+package name `ru.artdima.yandex_id_login_example` and the SHA-256 of your debug
+certificate) and pass the Client ID:
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **iOS**: copy `ios/Flutter/YandexConfig.xcconfig.example` to
+  `ios/Flutter/YandexConfig.xcconfig` and set `YANDEX_CLIENT_ID`.
+- **Android**: pass the Gradle property `yandexClientId`, for example
+  `ORG_GRADLE_PROJECT_yandexClientId=<client id> flutter run`.
