@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Local quality gate for yandex_id_login.
+#
+# Usage: tool/check.sh [dart|android|ios|publish|all]
+#
+#   dart     format, analyze, unit tests with coverage threshold, example tests
+#            (if .dev_runner/apply_format exists, formatting is applied first)
+#   android  example debug APK + plugin JVM unit tests
+#   ios      example device build (no codesign) + plugin XCTest on a simulator
+#   publish  flutter pub publish --dry-run
+#   all      dart + android + ios
+#
+# Exit code is 0 only when every requested section passed.
+set -u
+cd "$(dirname "$0")/.."
+
+SCOPE="${1:-all}"
+COVERAGE_MIN="${COVERAGE_MIN:-90}"
+
+step() {
+  echo
+  echo "--- $*"
+  "$@"
+}
+
+dart_dirs() {
+  for d in lib test example/lib example/test example/integration_test; do
+    if [ -d "$d" ]; then printf '%s ' "$d"; fi
+  done
+}
+
+check_coverage() {
+  if [ ! -f coverage/lcov.info ]; then
+    echo "coverage/lcov.info not found"
+    return 1
+  fi
+  awk -F: -v min="$COVERAGE_MIN" '
+    /^SF:/ { track = ($2 ~ /^lib\//) }
+    track && /^LF:/ { lf += $2 }
+    track && /^LH:/ { lh += $2 }
+    END {
+      if (lf == 0) { print "coverage: no executable lines in lib/ - skipped"; exit 0 }
+      pct = lh * 100 / lf
+      printf "coverage: %.1f%% of lib/ (%d/%d lines), required %d%%\n", pct, lh, lf, min
+      exit (pct + 0.0001 < min) ? 1 : 0
+    }' coverage/lcov.info
+}
+
+check_dart() {
+  # Every step runs even if an earlier one failed, so one run reports all problems.
+  local failed=0
+  step flutter pub get || return 1
+  if [ -f .dev_runner/apply_format ]; then
+    # One-shot request to apply formatting instead of only checking it.
+    rm -f .dev_runner/apply_format
+    # shellcheck disable=SC2046
+    step dart format $(dart_dirs) || failed=1
+  fi
+  # shellcheck disable=SC2046
+  step dart format --output=none --set-exit-if-changed $(dart_dirs) || failed=1
+  step flutter analyze || failed=1
+  step flutter test --coverage || failed=1
+  step check_coverage || failed=1
+  if [ -d example/test ]; then
+    (cd example && step flutter test) || failed=1
+  fi
+  return "$failed"
+}
+
+check_android() {
+  (cd example && step flutter build apk --debug) || return 1
+  (cd example/android && step ./gradlew :yandex_id_login:testDebugUnitTest) || return 1
+}
+
+check_ios() {
+  (cd example && step flutter build ios --debug --no-codesign) || return 1
+  local device
+  device="$(xcrun simctl list devices available |
+    grep -E '^ +iPhone' |
+    grep -Eo '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' |
+    head -n 1)"
+  if [ -z "$device" ]; then
+    echo "No available iPhone simulator found"
+    return 1
+  fi
+  echo "Simulator: $device"
+  (cd example/ios && step xcodebuild test \
+    -workspace Runner.xcworkspace \
+    -scheme Runner \
+    -destination "platform=iOS Simulator,id=$device" \
+    -parallel-testing-enabled NO \
+    -only-testing:RunnerTests) || return 1
+}
+
+check_publish() {
+  step flutter pub publish --dry-run || return 1
+}
+
+case "$SCOPE" in
+  dart) SECTIONS="dart" ;;
+  android) SECTIONS="android" ;;
+  ios) SECTIONS="ios" ;;
+  publish) SECTIONS="publish" ;;
+  all) SECTIONS="dart android ios" ;;
+  *)
+    echo "Unknown scope: $SCOPE"
+    echo "Usage: tool/check.sh [dart|android|ios|publish|all]"
+    exit 64
+    ;;
+esac
+
+SUMMARY=""
+FAILED=0
+for section in $SECTIONS; do
+  echo
+  echo "=================== $section"
+  "check_$section"
+  code=$?
+  SUMMARY="$SUMMARY $section=$code"
+  if [ "$code" -ne 0 ]; then FAILED=1; fi
+done
+
+echo
+echo "RESULT$SUMMARY"
+exit "$FAILED"
