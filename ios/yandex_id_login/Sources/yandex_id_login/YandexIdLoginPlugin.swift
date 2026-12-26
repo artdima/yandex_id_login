@@ -8,10 +8,21 @@ public class YandexIdLoginPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycle
   static var nativeSDKVersion: String { YandexLoginSDK.version }
 
   private let coordinator: SignInCoordinator
+  private var lifecycleObservers: [NSObjectProtocol] = []
 
-  init(coordinator: SignInCoordinator) {
+  init(coordinator: SignInCoordinator, notificationCenter: NotificationCenter = .default) {
     self.coordinator = coordinator
     super.init()
+    // The coordinator needs these to notice a return from the Yandex app
+    // that brought no result.
+    lifecycleObservers = [
+      notificationCenter.addObserver(
+        forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+      ) { [weak coordinator] _ in coordinator?.applicationDidEnterBackground() },
+      notificationCenter.addObserver(
+        forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+      ) { [weak coordinator] _ in coordinator?.applicationDidBecomeActive() },
+    ]
   }
 
   public static func register(with registrar: FlutterPluginRegistrar) {

@@ -1,4 +1,5 @@
 import UIKit
+import os
 
 /// Runs one sign-in at a time and guarantees a single reply per request.
 ///
@@ -10,25 +11,38 @@ final class SignInCoordinator {
   private struct Pending {
     let id: Int
     let reply: Reply
+    let presenter: UIViewController
     var attempt: UUID?
     var cancelReason: CancelReason?
+    var watchdog: ReturnWatchdog?
   }
 
   private let sdk: LoginSDKClient
   private let clientID: () throws -> String
   private let viewController: () -> UIViewController?
+  private let scheduler: Scheduler
+  private let now: () -> TimeInterval
+  private let isPresentingModal: (UIViewController) -> Bool
 
   private var pending: Pending?
   private var lastID = 0
 
+  private static let log = Logger(subsystem: "yandex_id_login", category: "sign-in")
+
   init(
     sdk: LoginSDKClient,
     clientID: @escaping () throws -> String,
-    viewController: @escaping () -> UIViewController?
+    viewController: @escaping () -> UIViewController?,
+    scheduler: Scheduler = MainQueueScheduler(),
+    now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+    isPresentingModal: @escaping (UIViewController) -> Bool = { $0.presentedViewController != nil }
   ) {
     self.sdk = sdk
     self.clientID = clientID
     self.viewController = viewController
+    self.scheduler = scheduler
+    self.now = now
+    self.isPresentingModal = isPresentingModal
   }
 
   var isSigningIn: Bool { pending != nil }
@@ -64,7 +78,8 @@ final class SignInCoordinator {
 
     lastID += 1
     let id = lastID
-    pending = Pending(id: id, reply: reply, attempt: nil, cancelReason: nil)
+    pending = Pending(
+      id: id, reply: reply, presenter: presenter, attempt: nil, cancelReason: nil, watchdog: nil)
     do {
       let attempt = try sdk.authorize(clientID: clientID, from: presenter, webOnly: webOnly) {
         [weak self] result in
@@ -73,6 +88,9 @@ final class SignInCoordinator {
       // The completion may already have run synchronously.
       if pending?.id == id {
         pending?.attempt = attempt
+        if !webOnly {
+          startWatchdog(for: id)
+        }
       }
     } catch {
       complete(id: id, with: ErrorMapping.classify(error, pendingCancelReason: nil))
@@ -97,14 +115,48 @@ final class SignInCoordinator {
 
   /// Returns true when the URL was a sign-in callback and has been consumed.
   func handleOpenURL(_ url: URL) -> Bool {
-    guard pending != nil else { return false }
-    return sdk.handleOpenURL(url)
+    guard let current = pending else { return false }
+    let handled = sdk.handleOpenURL(url)
+    if handled {
+      current.watchdog?.callbackReceived()
+    }
+    return handled
   }
 
   /// Returns true when the activity carried a sign-in callback.
   func handleUserActivity(_ userActivity: NSUserActivity) -> Bool {
-    guard pending != nil else { return false }
-    return sdk.handleUserActivity(userActivity)
+    guard let current = pending else { return false }
+    let handled = sdk.handleUserActivity(userActivity)
+    if handled {
+      current.watchdog?.callbackReceived()
+    }
+    return handled
+  }
+
+  // MARK: App lifecycle, feeds the return watchdog
+
+  func applicationDidEnterBackground() {
+    pending?.watchdog?.didEnterBackground(now: now())
+  }
+
+  func applicationDidBecomeActive() {
+    guard let current = pending else { return }
+    let presenting = isPresentingModal(current.presenter)
+    #if DEBUG
+      Self.log.debug(
+        "became active during sign-in: presentingModal=\(presenting), watchdog=\(current.watchdog != nil)"
+      )
+    #endif
+    current.watchdog?.didBecomeActive(isPresentingModal: presenting)
+  }
+
+  private func startWatchdog(for id: Int) {
+    let watchdog = ReturnWatchdog(scheduler: scheduler) { [weak self] in
+      guard let self, self.pending?.id == id else { return }
+      self.cancel(reason: .returnedWithoutResult)
+    }
+    watchdog.start(now: now())
+    pending?.watchdog = watchdog
   }
 
   private func finish(id: Int, with result: Result<LoginTokens, SDKFailure>) {
@@ -122,6 +174,7 @@ final class SignInCoordinator {
   private func complete(id: Int, with result: WireResult) {
     guard let current = pending, current.id == id else { return }
     pending = nil
+    current.watchdog?.stop()
     current.reply(result.dictionary)
   }
 }

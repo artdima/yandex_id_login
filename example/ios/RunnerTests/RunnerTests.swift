@@ -10,14 +10,20 @@ class RunnerTests: XCTestCase {
   private var sdk: FakeLoginSDKClient!
   private var plugin: YandexIdLoginPlugin!
   private var results: [Any?]!
+  private var scheduler: ManualScheduler!
+  private var notifications: NotificationCenter!
 
   override func setUp() {
     super.setUp()
     sdk = FakeLoginSDKClient()
     let presenter = UIViewController()
+    scheduler = ManualScheduler()
+    notifications = NotificationCenter()
     plugin = YandexIdLoginPlugin(
       coordinator: SignInCoordinator(
-        sdk: sdk, clientID: { "abc123" }, viewController: { presenter }))
+        sdk: sdk, clientID: { "abc123" }, viewController: { presenter },
+        scheduler: scheduler, isPresentingModal: { _ in false }),
+      notificationCenter: notifications)
     results = []
   }
 
@@ -81,6 +87,18 @@ class RunnerTests: XCTestCase {
     XCTAssertEqual(results.count, 2)
     XCTAssertEqual(results[0] as? NSDictionary, ["status": "cancelled", "reason": "byApp"])
     XCTAssertNil(results[1])
+  }
+
+  func testAppLifecycleNotificationsReachTheReturnWatchdog() {
+    call("signIn")
+
+    notifications.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+    notifications.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+    scheduler.fireAll()
+
+    XCTAssertEqual(results.count, 1)
+    XCTAssertEqual(
+      results[0] as? NSDictionary, ["status": "cancelled", "reason": "returnedWithoutResult"])
   }
 
   func testOpenURLIsForwardedToTheSDKOnlyWhileSigningIn() {

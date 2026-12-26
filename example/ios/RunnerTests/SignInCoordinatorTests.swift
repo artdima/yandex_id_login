@@ -10,6 +10,9 @@ final class SignInCoordinatorTests: XCTestCase {
   private var clientIDResult: Result<String, Error>!
   private var replies: [NSDictionary]!
   private var coordinator: SignInCoordinator!
+  private var scheduler: ManualScheduler!
+  private var uptime: TimeInterval = 0
+  private var presentingModal = false
 
   override func setUp() {
     super.setUp()
@@ -17,10 +20,16 @@ final class SignInCoordinatorTests: XCTestCase {
     presenter = UIViewController()
     clientIDResult = .success("abc123")
     replies = []
+    scheduler = ManualScheduler()
+    uptime = 1000
+    presentingModal = false
     coordinator = SignInCoordinator(
       sdk: sdk,
       clientID: { [unowned self] in try self.clientIDResult.get() },
-      viewController: { [unowned self] in self.presenter })
+      viewController: { [unowned self] in self.presenter },
+      scheduler: scheduler,
+      now: { [unowned self] in self.uptime },
+      isPresentingModal: { [unowned self] _ in self.presentingModal })
   }
 
   private func signIn(webOnly: Bool = false) {
@@ -197,6 +206,132 @@ final class SignInCoordinatorTests: XCTestCase {
 
     XCTAssertTrue(replies.isEmpty)
     XCTAssertTrue(sdk.cancelled.isEmpty)
+  }
+
+  // MARK: Return from the Yandex app without a result
+
+  /// The app leaves for the Yandex app half a second after the sign-in
+  /// started and then becomes active again.
+  private func leaveForTheYandexAppAndReturn() {
+    uptime += 0.5
+    coordinator.applicationDidEnterBackground()
+    uptime += 20
+    coordinator.applicationDidBecomeActive()
+  }
+
+  func testReturningWithoutAResultCancelsTheSignInAfterTheGracePeriod() {
+    signIn()
+
+    leaveForTheYandexAppAndReturn()
+    XCTAssertTrue(replies.isEmpty, "must wait for the callback URL first")
+
+    scheduler.fireAll()
+
+    XCTAssertEqual(sdk.cancelled, [sdk.authorizations[0].attempt])
+    XCTAssertEqual(replies, [cancelled("returnedWithoutResult")])
+    XCTAssertFalse(coordinator.isSigningIn)
+  }
+
+  func testReturningWithACallbackURLLetsTheSDKFinish() {
+    signIn()
+    leaveForTheYandexAppAndReturn()
+
+    XCTAssertTrue(coordinator.handleOpenURL(URL(string: "yxabc123:///auth/finish?code=1")!))
+    scheduler.fireAll()
+    XCTAssertTrue(replies.isEmpty, "the SDK is exchanging the code for a token")
+    XCTAssertTrue(sdk.cancelled.isEmpty)
+
+    sdk.complete(.success(tokens))
+    XCTAssertEqual(replies, [success])
+  }
+
+  func testAURLTheSDKDoesNotClaimDoesNotCalmTheWatchdog() {
+    sdk.consumesURLs = false
+    signIn()
+    leaveForTheYandexAppAndReturn()
+
+    XCTAssertFalse(coordinator.handleOpenURL(URL(string: "myapp://open")!))
+    scheduler.fireAll()
+
+    XCTAssertEqual(replies, [cancelled("returnedWithoutResult")])
+  }
+
+  func testAUniversalLinkCallbackAlsoCalmsTheWatchdog() {
+    signIn()
+    leaveForTheYandexAppAndReturn()
+
+    XCTAssertTrue(
+      coordinator.handleUserActivity(NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)))
+    scheduler.fireAll()
+
+    XCTAssertTrue(replies.isEmpty)
+  }
+
+  func testWebSignInIsNotCancelledWhenTheUserLeavesAndReturns() {
+    signIn()
+
+    // The in-app browser is on screen; the user leaves for a code from SMS.
+    uptime += 15
+    coordinator.applicationDidEnterBackground()
+    uptime += 30
+    coordinator.applicationDidBecomeActive()
+    scheduler.fireAll()
+
+    XCTAssertTrue(replies.isEmpty)
+    XCTAssertTrue(sdk.cancelled.isEmpty)
+    XCTAssertTrue(coordinator.isSigningIn)
+  }
+
+  func testSignInUIStillPresentedOnReturnIsNotCancelled() {
+    signIn()
+    presentingModal = true
+
+    leaveForTheYandexAppAndReturn()
+    scheduler.fireAll()
+
+    XCTAssertTrue(replies.isEmpty)
+    XCTAssertTrue(sdk.cancelled.isEmpty)
+  }
+
+  func testWebOnlySignInIsNeverWatched() {
+    signIn(webOnly: true)
+
+    leaveForTheYandexAppAndReturn()
+    scheduler.fireAll()
+
+    XCTAssertTrue(replies.isEmpty)
+    XCTAssertTrue(scheduler.scheduledDelays.isEmpty)
+  }
+
+  func testAFinishedSignInLeavesNoTimerBehind() {
+    signIn()
+    leaveForTheYandexAppAndReturn()
+
+    sdk.complete(.success(tokens))
+    scheduler.fireAll()
+
+    XCTAssertEqual(replies, [success])
+    XCTAssertEqual(scheduler.pendingCount, 0)
+    XCTAssertTrue(sdk.cancelled.isEmpty)
+  }
+
+  func testWatchdogCancellationRepliesEvenWhenTheSDKStaysSilent() {
+    sdk.completesOnCancel = false
+    signIn()
+
+    leaveForTheYandexAppAndReturn()
+    scheduler.fireAll()
+
+    XCTAssertEqual(replies, [cancelled("returnedWithoutResult")])
+  }
+
+  func testLifecycleEventsWithoutASignInAreIgnored() {
+    coordinator.applicationDidEnterBackground()
+    coordinator.applicationDidBecomeActive()
+    scheduler.fireAll()
+
+    XCTAssertTrue(replies.isEmpty)
+    XCTAssertTrue(scheduler.scheduledDelays.isEmpty)
   }
 
   // MARK: Exactly one reply
