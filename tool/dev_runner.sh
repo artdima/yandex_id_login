@@ -6,6 +6,8 @@
 # has no Flutter/Xcode toolchain trigger the local checks.
 #
 #   check dart|android|ios|publish|all  -> tool/check.sh <scope>
+#   app test|android|ios|all            -> tool/check_app.sh <scope>
+#                                          (an app that uses the package)
 #   scaffold                            -> tool/scaffold.sh (one-time flutter create)
 #   doctor                              -> tool/doctor.sh   (toolchain versions)
 #
@@ -57,6 +59,14 @@ while true; do
         case "$arg" in
           dart | android | ios | publish | all)
             script="tool/check.sh"
+            scope="$arg"
+            ;;
+        esac
+        ;;
+      app)
+        case "$arg" in
+          test | android | ios | all)
+            script="tool/check_app.sh"
             scope="$arg"
             ;;
         esac

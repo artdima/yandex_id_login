@@ -20,6 +20,15 @@
 set -u
 cd "$(dirname "$0")/.."
 
+# A dev runner forwards only the commands it knew when it was started. A
+# one-shot .dev_runner/run_app file, holding a tool/check_app.sh scope, lets
+# an already running runner check the consumer app instead.
+if [ -f .dev_runner/run_app ]; then
+  app_scope="$(head -n 1 .dev_runner/run_app | tr -d '\r')"
+  rm -f .dev_runner/run_app
+  exec bash tool/check_app.sh "$app_scope"
+fi
+
 SCOPE="${1:-all}"
 COVERAGE_MIN="${COVERAGE_MIN:-90}"
 PANA_MAX_MISSING="${PANA_MAX_MISSING:-10}"
