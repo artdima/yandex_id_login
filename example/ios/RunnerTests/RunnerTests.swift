@@ -104,11 +104,24 @@ class RunnerTests: XCTestCase {
   func testOpenURLIsForwardedToTheSDKOnlyWhileSigningIn() {
     let url = URL(string: "yxabc123:///auth/finish?code=1&state=2")!
 
-    XCTAssertFalse(plugin.application(UIApplication.shared, open: url, options: [:]))
+    XCTAssertTrue(
+      plugin.application(UIApplication.shared, open: url, options: [:]),
+      "a stray callback is consumed")
+    XCTAssertTrue(sdk.handledURLs.isEmpty)
+    XCTAssertFalse(
+      plugin.application(UIApplication.shared, open: URL(string: "myapp://open")!, options: [:]))
 
     call("signIn")
     XCTAssertTrue(plugin.application(UIApplication.shared, open: url, options: [:]))
     XCTAssertEqual(sdk.handledURLs, [url])
+  }
+
+  func testSceneConnectionWithoutACallbackIsLeftToOthers() throws {
+    guard let scene = UIApplication.shared.connectedScenes.first else {
+      throw XCTSkip("The test host has no connected scene.")
+    }
+
+    XCTAssertFalse(plugin.scene(scene, willConnectTo: scene.session, options: nil))
   }
 
   func testUserActivityIsForwardedToTheSDKOnlyWhileSigningIn() {

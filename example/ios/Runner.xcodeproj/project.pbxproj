@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
+		173F8CB6929FB73FE9BB5EB7 /* CallbackURLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21C503C0173F8CB6929FB73F /* CallbackURLTests.swift */; };
 		48DA5F775B8F56C1418676BA /* ReturnWatchdogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A919B548DA5F775B8F56C1 /* ReturnWatchdogTests.swift */; };
 		789BABD51633DE8E1A193CE7 /* SignInCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949390F5789BABD51633DE8E /* SignInCoordinatorTests.swift */; };
 		B84DA00D13370D5E0D7837E9 /* FakeLoginSDKClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC5962A7B84DA00D13370D5E /* FakeLoginSDKClient.swift */; };
@@ -52,6 +53,7 @@
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
+		21C503C0173F8CB6929FB73F /* CallbackURLTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallbackURLTests.swift; sourceTree = "<group>"; };
 		74A919B548DA5F775B8F56C1 /* ReturnWatchdogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReturnWatchdogTests.swift; sourceTree = "<group>"; };
 		949390F5789BABD51633DE8E /* SignInCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInCoordinatorTests.swift; sourceTree = "<group>"; };
 		EC5962A7B84DA00D13370D5E /* FakeLoginSDKClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeLoginSDKClient.swift; sourceTree = "<group>"; };
@@ -93,6 +95,7 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				21C503C0173F8CB6929FB73F /* CallbackURLTests.swift */,
 				74A919B548DA5F775B8F56C1 /* ReturnWatchdogTests.swift */,
 				949390F5789BABD51633DE8E /* SignInCoordinatorTests.swift */,
 				EC5962A7B84DA00D13370D5E /* FakeLoginSDKClient.swift */,
@@ -299,6 +302,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				173F8CB6929FB73FE9BB5EB7 /* CallbackURLTests.swift in Sources */,
 				48DA5F775B8F56C1418676BA /* ReturnWatchdogTests.swift in Sources */,
 				789BABD51633DE8E1A193CE7 /* SignInCoordinatorTests.swift in Sources */,
 				B84DA00D13370D5E0D7837E9 /* FakeLoginSDKClient.swift in Sources */,

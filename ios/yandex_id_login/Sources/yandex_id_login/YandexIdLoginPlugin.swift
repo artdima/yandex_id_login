@@ -74,6 +74,22 @@ public class YandexIdLoginPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycle
 
   // MARK: Scene delegate callbacks
 
+  public func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    // A sign-in callback can relaunch the app after iOS terminated it in the
+    // background. That sign-in is gone; the URL must not become the app's
+    // initial route.
+    guard let options = connectionOptions else { return false }
+    let hasCallbackURL = options.urlContexts.contains { coordinator.handleOpenURL($0.url) }
+    let hasCallbackActivity = options.userActivities.contains {
+      coordinator.handleUserActivity($0)
+    }
+    return hasCallbackURL || hasCallbackActivity
+  }
+
   public func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) -> Bool {
     contexts.contains { coordinator.handleOpenURL($0.url) }
   }

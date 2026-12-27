@@ -114,23 +114,35 @@ final class SignInCoordinator {
   }
 
   /// Returns true when the URL was a sign-in callback and has been consumed.
+  ///
+  /// A callback can outlive its sign-in: the attempt was cancelled meanwhile,
+  /// or the callback relaunched the app. It is consumed all the same. Its URL
+  /// belongs to the SDK alone, and passing it on would make Flutter treat it
+  /// as a deep link into the app.
   func handleOpenURL(_ url: URL) -> Bool {
-    guard let current = pending else { return false }
-    let handled = sdk.handleOpenURL(url)
-    if handled {
+    if let current = pending, sdk.handleOpenURL(url) {
       current.watchdog?.callbackReceived()
+      return true
     }
-    return handled
+    return isStrayCallback(url)
   }
 
-  /// Returns true when the activity carried a sign-in callback.
+  /// Returns true when the activity carried a sign-in callback. A callback
+  /// without its sign-in is consumed too, see `handleOpenURL`.
   func handleUserActivity(_ userActivity: NSUserActivity) -> Bool {
-    guard let current = pending else { return false }
-    let handled = sdk.handleUserActivity(userActivity)
-    if handled {
+    if let current = pending, sdk.handleUserActivity(userActivity) {
       current.watchdog?.callbackReceived()
+      return true
     }
-    return handled
+    guard userActivity.activityType == NSUserActivityTypeBrowsingWeb,
+      let url = userActivity.webpageURL
+    else { return false }
+    return isStrayCallback(url)
+  }
+
+  private func isStrayCallback(_ url: URL) -> Bool {
+    guard let clientID = try? clientID() else { return false }
+    return CallbackURL.matches(url, clientID: clientID)
   }
 
   // MARK: App lifecycle, feeds the return watchdog

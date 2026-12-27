@@ -9,5 +9,7 @@ Initial development release.
 * `YandexIdLogin.cancel()` ends a pending sign-in.
 * iOS: a sign-in is cancelled automatically when the user returns from the
   Yandex app without a result.
+* iOS: a return URL that arrives after its sign-in is over is consumed and
+  does not reach the app's router.
 * Outcomes are values: `YandexIdSuccess`, `YandexIdCancelled` with a reason and
   `YandexIdFailure` with a code.

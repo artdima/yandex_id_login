@@ -101,6 +101,11 @@ Nothing else is needed:
   from an older setup, it can stay: the plugin handles that form of the
   callback too.
 
+Flutter offers every incoming URL to all plugins, so a deep-link plugin such
+as `app_links` may also see the return URL. Ignore links with the `yx…` scheme
+in your Dart link handler. The plugin itself consumes the return URL even when
+its sign-in is already over, so it never becomes a route in your app.
+
 ## Usage
 
 ```dart

@@ -361,15 +361,50 @@ final class SignInCoordinatorTests: XCTestCase {
 
   // MARK: Callbacks
 
-  func testCallbackURLIsForwardedOnlyWhileSigningIn() {
+  func testCallbackURLReachesTheSDKOnlyWhileSigningIn() {
     let url = URL(string: "yxabc123:///auth/finish?code=1&state=2")!
 
-    XCTAssertFalse(coordinator.handleOpenURL(url))
+    XCTAssertTrue(coordinator.handleOpenURL(url), "a stray callback is still consumed")
     XCTAssertTrue(sdk.handledURLs.isEmpty)
 
     signIn()
     XCTAssertTrue(coordinator.handleOpenURL(url))
     XCTAssertEqual(sdk.handledURLs, [url])
+  }
+
+  func testOtherURLsAreNotConsumedWithoutASignIn() {
+    XCTAssertFalse(coordinator.handleOpenURL(URL(string: "myapp://open")!))
+    XCTAssertFalse(coordinator.handleOpenURL(URL(string: "yxother:///auth/finish")!))
+  }
+
+  func testAStrayCallbackIsNotConsumedWhenTheClientIDIsNotConfigured() {
+    clientIDResult = .failure(ConfigurationError(message: "missing"))
+
+    XCTAssertFalse(coordinator.handleOpenURL(URL(string: "yxabc123:///auth/finish")!))
+  }
+
+  func testACallbackTheSDKRejectsIsConsumedButDoesNotCalmTheWatchdog() {
+    sdk.consumesURLs = false
+    signIn()
+    leaveForTheYandexAppAndReturn()
+
+    // For example a callback of an earlier attempt, with a state the SDK no
+    // longer knows.
+    XCTAssertTrue(coordinator.handleOpenURL(URL(string: "yxabc123:///auth/finish?state=old")!))
+    scheduler.fireAll()
+
+    XCTAssertEqual(replies, [cancelled("returnedWithoutResult")])
+  }
+
+  func testAStrayUniversalLinkCallbackIsConsumed() {
+    let callback = NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)
+    callback.webpageURL = URL(string: "https://yxabc123.oauth.yandex.ru/auth/finish#state=1")
+    let other = NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)
+    other.webpageURL = URL(string: "https://example.com/auth/finish")
+
+    XCTAssertTrue(coordinator.handleUserActivity(callback))
+    XCTAssertFalse(coordinator.handleUserActivity(other))
+    XCTAssertFalse(sdk.calls.contains("handleUserActivity"))
   }
 
   func testCallbackURLTheSDKDoesNotClaimIsNotConsumed() {
