@@ -31,7 +31,18 @@ enum ErrorMapping {
       return .failure(.notConfigured, message: sdkMessage)
     }
     return .failure(
-      .sdkError, message: sdkMessage ?? (underlying as NSError).localizedDescription)
+      .sdkError,
+      message: redacted(sdkMessage ?? (underlying as NSError).localizedDescription))
+  }
+
+  /// Makes a message safe to log. Some SDK errors quote the callback URL,
+  /// whose query carries the authorization code, so everything after `?` or
+  /// `#` in a URL is dropped.
+  static func redacted(_ message: String) -> String {
+    message.replacingOccurrences(
+      of: #"([A-Za-z][A-Za-z0-9+.\-]*:/[^\s?#]*)[?#]\S*"#,
+      with: "$1?<redacted>",
+      options: .regularExpression)
   }
 
   static func isCancellation(_ error: Error, sdkMessage: String?) -> Bool {

@@ -76,6 +76,30 @@ final class ErrorMappingTests: XCTestCase {
       classify(generic, pending: .byApp), .failure(.sdkError, message: "generic failure"))
   }
 
+  func testACallbackURLQuotedByTheSDKLosesItsQuery() {
+    let message = """
+      URL is not related to SDK.
+      - URL: yxabc123:///auth/finish?platform=ios&code=SECRETCODE&state=SECRETSTATE
+      """
+
+    guard case .failure(.sdkError, let reported?) = classify(generic, sdkMessage: message) else {
+      return XCTFail("expected an SDK error")
+    }
+    XCTAssertFalse(reported.contains("SECRET"))
+    XCTAssertTrue(reported.contains("URL is not related to SDK."))
+    XCTAssertTrue(reported.contains("yxabc123:///auth/finish?<redacted>"))
+  }
+
+  func testRedactionCoversFragmentsAndLeavesPlainTextAlone() {
+    XCTAssertEqual(
+      ErrorMapping.redacted("see https://yxabc.oauth.yandex.ru/auth/finish#access_token=T now"),
+      "see https://yxabc.oauth.yandex.ru/auth/finish?<redacted> now")
+    XCTAssertEqual(
+      ErrorMapping.redacted("Got an error in response URL parameters.\n- error: invalid_scope"),
+      "Got an error in response URL parameters.\n- error: invalid_scope")
+    XCTAssertEqual(ErrorMapping.redacted("HTTP 400: bad request"), "HTTP 400: bad request")
+  }
+
   func testSDKMessageIsPreferredOverTheLocalizedDescription() {
     XCTAssertEqual(
       classify(generic, sdkMessage: "sdk says no"), .failure(.sdkError, message: "sdk says no"))
