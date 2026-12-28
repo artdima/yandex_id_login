@@ -1,6 +1,6 @@
-## 0.1.0-dev.1
+## 0.1.0
 
-Initial development release.
+Initial release.
 
 * Sign-in with Yandex ID on iOS (YandexLoginSDK 3.4) and Android
   (authsdk 3.3.0).

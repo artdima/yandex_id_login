@@ -1,6 +1,6 @@
 name: yandex_id_login
 description: Yandex ID sign-in for Flutter on iOS and Android. Opens the Yandex app when installed, falls back to the browser, and cancels cleanly if the user returns without confirming.
-version: 0.1.0-dev.1
+version: 0.1.0
 repository: https://github.com/artdima/yandex_id_login
 issue_tracker: https://github.com/artdima/yandex_id_login/issues
 topics:

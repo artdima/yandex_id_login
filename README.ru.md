@@ -34,6 +34,12 @@
 CocoaPods не поддерживается: YandexLoginSDK 3.3 и новее не публикуется в
 каталоге CocoaPods.
 
+## Установка
+
+```sh
+flutter pub add yandex_id_login
+```
+
 ## Настройка
 
 ### 1. Регистрация приложения в Яндексе

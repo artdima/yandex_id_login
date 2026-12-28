@@ -33,6 +33,12 @@ This is an unofficial package and is not affiliated with Yandex.
 CocoaPods is not supported: YandexLoginSDK 3.3 and newer are not published to
 the CocoaPods trunk.
 
+## Installation
+
+```sh
+flutter pub add yandex_id_login
+```
+
 ## Setup
 
 ### 1. Register the app with Yandex
